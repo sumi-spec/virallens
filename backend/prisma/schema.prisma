@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  passwordHash  String
+  createdAt     DateTime       @default(now())
+  documents     Document[]
+  conversations Conversation[]
+}
+
+model Document {
+  id            String           @id @default(uuid())
+  userId        String
+  name          String
+  mimeType      String
+  size          Int
+  storagePath   String
+  activeVersion Int              @default(1)
+  status        String           @default("ready")
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  versions      DocumentVersion[]
+  @@index([userId])
+}
+
+model DocumentVersion {
+  id         String          @id @default(uuid())
+  documentId String
+  version    Int
+  storagePath String
+  createdAt  DateTime        @default(now())
+  document   Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunks     DocumentChunk[]
+  @@unique([documentId, version])
+}
+
+model DocumentChunk {
+  id                String           @id @default(uuid())
+  documentVersionId String
+  content           String
+  pageNumber        Int
+  chunkIndex        Int
+  embedding         Unsupported("vector(1536)")?
+  version           DocumentVersion  @relation(fields: [documentVersionId], references: [id], onDelete: Cascade)
+  @@index([documentVersionId])
+}
+
+model Conversation {
+  id        String    @id @default(uuid())
+  userId    String
+  title     String    @default("New conversation")
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  Message[]
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  role           String
+  content        String
+  citations      Json?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
