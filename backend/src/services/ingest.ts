@@ -9,7 +9,7 @@ export interface TextSection {
   prefix?: string;
 }
 
-function splitText(text: string, maxChars=1100, overlap=160) {
+export function splitText(text: string, maxChars=1100, overlap=160) {
   const chunks:string[]=[]; let start=0;
   while(start<text.length){
     let end=Math.min(start+maxChars,text.length);
@@ -17,6 +17,19 @@ function splitText(text: string, maxChars=1100, overlap=160) {
     const part=text.slice(start,end).trim();if(part)chunks.push(part);start=Math.max(end-overlap,start+1);
   }
   return chunks;
+}
+
+export async function extractPdfPages(filePath:string): Promise<string[]> {
+  const pageTexts:string[]=[];
+  await pdf(fs.readFileSync(filePath), { pagerender: async (page:any)=>{
+    const tc=await page.getTextContent();
+    const pageText=tc.items.map((i:any)=>i.str).join(' ').trim();
+    pageTexts.push(pageText);
+    return pageText;
+  }});
+  const pages=pageTexts.filter(Boolean);
+  if(!pages.length)throw new Error('No extractable text found. This PDF may be scanned; OCR is not enabled in this MVP.');
+  return pages;
 }
 
 export async function ingestSections(documentId:string, versionId:string, sections:TextSection[]) {
@@ -35,15 +48,7 @@ export async function ingestSections(documentId:string, versionId:string, sectio
 }
 
 export async function ingestPdf(documentId:string, versionId:string, filePath:string) {
-  const pageTexts:string[]=[];
-  await pdf(fs.readFileSync(filePath), { pagerender: async (page:any)=>{
-    const tc=await page.getTextContent();
-    const pageText=tc.items.map((i:any)=>i.str).join(' ').trim();
-    pageTexts.push(pageText);
-    return pageText;
-  }});
-  const pages=pageTexts.filter(Boolean);
-  if(!pages.length)throw new Error('No extractable text found. This PDF may be scanned; OCR is not enabled in this MVP.');
+  const pages=await extractPdfPages(filePath);
   await ingestSections(
     documentId,
     versionId,
