@@ -1,6 +1,6 @@
 # ViralLens — Chat with your documents
 
-A TypeScript full-stack RAG MVP. Users can create an account, upload PDFs, ask questions grounded in their own files, inspect page-level source references, replace a document with a new version, and delete it.
+A TypeScript full-stack RAG MVP. Users can create an account, upload PDFs, import GitHub repositories or files, ask questions grounded in their own files, inspect page/file source references, replace a document with a new version, and delete it.
 
 > This is a take-home MVP, not a security-audited production service. Review the risks below before handling sensitive real-world documents.
 
@@ -29,8 +29,8 @@ The database image runs `CREATE EXTENSION vector` on first initialization throug
 ## How it works
 
 1. **Authentication:** email/password signup and login. Passwords are hashed with bcrypt. A signed JWT identifies the user on API requests.
-2. **Upload:** Express accepts PDF files only, with a configurable size limit. Files are stored under the backend upload directory.
-3. **Extraction:** `pdf-parse` extracts each page's text. The MVP preserves page numbers and splits page text into overlapping character chunks.
+2. **Upload & GitHub import:** Express accepts PDF files (`POST /api/documents`) with a configurable size limit, and GitHub repositories, folders, or individual files (`POST /api/documents/github`, with optional branch, subpath, and personal access token for private repos). Files/snapshots are stored under the backend upload directory.
+3. **Extraction:** `pdf-parse` extracts each page's text while preserving page numbers; GitHub imports fetch eligible UTF-8 text/code files (up to 25 files / 600 KB by default) and label chunks with `[File: path]`. Both paths split text into overlapping character chunks.
 4. **Embeddings:** each chunk is embedded with `text-embedding-3-small` and stored as a 1536-dimensional pgvector vector.
 5. **Retrieval:** the question is embedded and compared against chunks from the signed-in user's active document versions. Top matches are passed to the model.
 6. **Answer:** the model is instructed to use only supplied excerpts, treat document contents as untrusted, cite excerpt numbers, and admit when evidence is insufficient.
