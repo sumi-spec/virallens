@@ -1,0 +1,4 @@
+import 'dotenv/config'; import express from 'express'; import cors from 'cors'; import helmet from 'helmet'; import rateLimit from 'express-rate-limit'; import authRoutes from './routes/auth'; import documentRoutes from './routes/documents'; import chatRoutes from './routes/chat'; import {auth} from './middleware/auth';
+const app=express();app.use(helmet());app.use(cors({origin:process.env.FRONTEND_ORIGIN||'http://localhost:3000'}));app.use(express.json({limit:'1mb'}));app.use('/api/auth',rateLimit({windowMs:15*60*1000,limit:30}),authRoutes);app.get('/health',(_req,res)=>res.json({status:'ok'}));app.use('/api/documents',auth,documentRoutes);app.use('/api/chat',auth,chatRoutes);
+app.use((err:any,_req:express.Request,res:express.Response,_next:express.NextFunction)=>{console.error(err);res.status(500).json({error:'Unexpected server error'});});
+const port=Number(process.env.PORT||4000);app.listen(port,()=>console.log(`ViralLens API listening on ${port}`));
