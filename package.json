@@ -1,0 +1,7 @@
+{
+  "name": "virallens",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {"dev:all":"concurrently -k -n API,WEB -c blue,green \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\""},
+  "devDependencies": {"concurrently":"^9.1.2"}
+}
